@@ -515,14 +515,19 @@ public class ObservationProvider extends ContentProvider {
                 where, 
                 null, 
                 null);
-        if (c.getCount() == 0) return;
-        BetterCursor bc;
+        if (c == null) return;
         ArrayList<Integer> photoIds = new ArrayList<Integer>();
-        c.moveToFirst();
-        while (!c.isAfterLast()) {
-            bc = new BetterCursor(c);
-            photoIds.add(bc.getInt(ObservationPhoto._PHOTO_ID));
-            c.moveToNext();
+        try {
+            if (c.getCount() == 0) return;
+            BetterCursor bc;
+            c.moveToFirst();
+            while (!c.isAfterLast()) {
+                bc = new BetterCursor(c);
+                photoIds.add(bc.getInt(ObservationPhoto._PHOTO_ID));
+                c.moveToNext();
+            }
+        } finally {
+            c.close();
         }
         String photoWhere = MediaStore.Images.ImageColumns._ID+" IN ("+StringUtils.join(photoIds, ",")+")";
         getContext().getContentResolver().delete(

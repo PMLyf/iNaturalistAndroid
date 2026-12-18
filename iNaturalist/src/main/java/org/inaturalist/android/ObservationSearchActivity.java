@@ -54,6 +54,7 @@ public class ObservationSearchActivity extends AppCompatActivity implements Adap
 
     private int mLastTypingTime = 0;
     private long mStartTime;
+    private Cursor mOfflineCursor;
 
 @Override
     public void onResume() {
@@ -72,6 +73,17 @@ public class ObservationSearchActivity extends AppCompatActivity implements Adap
         super.onPause();
 
         BaseFragmentActivity.safeUnregisterReceiver(mSearchResultsReceiver, this);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (mObservationsAdapter instanceof ObservationCursorAdapter) {
+            ((ObservationCursorAdapter) mObservationsAdapter).close();
+        }
+        if (mOfflineCursor != null && !mOfflineCursor.isClosed()) {
+            mOfflineCursor.close();
+        }
     }
 
  
@@ -130,7 +142,7 @@ public class ObservationSearchActivity extends AppCompatActivity implements Adap
         }
         conditions += ") AND (is_deleted = 0 OR is_deleted is NULL)"; // Don't show deleted observations
 
-        final Cursor cursor = getContentResolver().query(Observation.CONTENT_URI, Observation.PROJECTION,
+        mOfflineCursor = getContentResolver().query(Observation.CONTENT_URI, Observation.PROJECTION,
                 conditions, null, Observation.DEFAULT_SORT_ORDER);
 
         final EditText autoCompView = (EditText) customView.findViewById(R.id.search_text);
@@ -149,7 +161,7 @@ public class ObservationSearchActivity extends AppCompatActivity implements Adap
                 if (!isNetworkAvailable() || !mApp.loggedIn()) {
                     // Offline search (no network or user not logged-in)
                     if ((mObservationsAdapter == null) || !(mObservationsAdapter instanceof ObservationCursorAdapter)) {
-                        mObservationsAdapter = new ObservationCursorAdapter(ObservationSearchActivity.this, cursor);
+                        mObservationsAdapter = new ObservationCursorAdapter(ObservationSearchActivity.this, mOfflineCursor);
                         setListAdapter(mObservationsAdapter);
                     }
 

@@ -1145,28 +1145,32 @@ public class ObservationListActivity extends BaseFragmentActivity implements INo
             return;
         }
 
-        if (cursor.getCount() == 0) {
-            return;
-        }
-
-        do {
-            ContentValues cv = new ContentValues();
-            BetterCursor bc = new BetterCursor(cursor);
-
-            Integer obsId = bc.getInt(Observation._ID);
-
-            if (obsId != null) {
-                cv.put(Observation.LAST_COMMENTS_COUNT, bc.getInt(Observation.COMMENTS_COUNT));
-                cv.put(Observation.LAST_IDENTIFICATIONS_COUNT, bc.getInt(Observation.IDENTIFICATIONS_COUNT));
-                // We won't consider this an updated record
-                cv.put(ObservationProvider.DO_NOT_CHANGE_UPDATE_TIME, true);
-                int count = getContentResolver().update(ContentUris.withAppendedId(Observation.CONTENT_URI, obsId), cv, null, null);
-                if (count != 1) {
-                    Logger.tag(TAG).warn("Failed to update observation when marking all observations read");
-                }
+        try {
+            if (cursor.getCount() == 0) {
+                return;
             }
 
-        } while (cursor.moveToNext());
+            do {
+                ContentValues cv = new ContentValues();
+                BetterCursor bc = new BetterCursor(cursor);
+
+                Integer obsId = bc.getInt(Observation._ID);
+
+                if (obsId != null) {
+                    cv.put(Observation.LAST_COMMENTS_COUNT, bc.getInt(Observation.COMMENTS_COUNT));
+                    cv.put(Observation.LAST_IDENTIFICATIONS_COUNT, bc.getInt(Observation.IDENTIFICATIONS_COUNT));
+                    // We won't consider this an updated record
+                    cv.put(ObservationProvider.DO_NOT_CHANGE_UPDATE_TIME, true);
+                    int count = getContentResolver().update(ContentUris.withAppendedId(Observation.CONTENT_URI, obsId), cv, null, null);
+                    if (count != 1) {
+                        Logger.tag(TAG).warn("Failed to update observation when marking all observations read");
+                    }
+                }
+
+            } while (cursor.moveToNext());
+        } finally {
+            cursor.close();
+        }
 
         mObservationListAdapter.refreshCursor();
         mObservationGridAdapter.refreshCursor();
